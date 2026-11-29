@@ -1,6 +1,5 @@
 package com.nusapersonal.finance.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,19 +16,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.OutputStreamWriter
+import android.widget.Toast
+import kotlinx.coroutines.launch
 import com.nusapersonal.finance.data.entity.TransactionEntity
 import com.nusapersonal.finance.ui.components.CurrencyFormatter
 import com.nusapersonal.finance.ui.theme.*
+import kotlin.math.abs
 
 @Composable
 fun TransactionsScreen(
     transactions: List<TransactionEntity>,
     onDeleteTransaction: (TransactionEntity) -> Unit
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeFilter by remember { mutableStateOf("ALL") }
 
-    val filterTypes = listOf("ALL", "Expense", "Income", "Savings", "Debt Payment", "Investment", "Transfer")
+    val filterTypes = listOf("ALL", "Expense", "Income", "Savings", "Debt Payment", "Investment", "Transfer", "Adjustment")
 
     val filteredTransactions = transactions.filter { tx ->
         val matchesType = selectedTypeFilter == "ALL" || tx.type == selectedTypeFilter
@@ -38,6 +47,28 @@ fun TransactionsScreen(
                 tx.category.contains(searchQuery, ignoreCase = true) ||
                 tx.party.contains(searchQuery, ignoreCase = true)
         matchesType && matchesQuery
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        uri?.let {
+            coroutineScope.launch {
+                try {
+                    context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                        OutputStreamWriter(outputStream).use { writer ->
+                            writer.write("ID,Tanggal,Jenis,Kategori,Deskripsi,Nominal,Toko/Pihak,Catatan\n")
+                            filteredTransactions.forEach { tx ->
+                                writer.write("${tx.id},${tx.date},${tx.type},\"${tx.category}\",\"${tx.description}\",${tx.amount},\"${tx.party}\",\"${tx.notes}\"\n")
+                            }
+                        }
+                    }
+                    Toast.makeText(context, "CSV Berhasil Diekspor", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Gagal mengekspor CSV", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     Column(
@@ -82,6 +113,7 @@ fun TransactionsScreen(
                         Text(
                             when (type) {
                                 "ALL" -> "Semua"
+                                "Adjustment" -> "Rekonsiliasi"
                                 else -> type
                             },
                             fontSize = 12.sp,
@@ -101,6 +133,15 @@ fun TransactionsScreen(
                     )
                 )
             }
+
+            // CSV Export Button
+            FilterChip(
+                selected = false,
+                onClick = { exportCsvLauncher.launch("NusaFinance_Transaksi.csv") },
+                label = { Text("📥 Ekspor CSV", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldLight) },
+                colors = FilterChipDefaults.filterChipColors(containerColor = SurfaceDark),
+                border = FilterChipDefaults.filterChipBorder(borderColor = EmeraldPrimary, enabled = true, selected = false)
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -138,7 +179,11 @@ fun TransactionsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 // Date badge
                                 Surface(
                                     color = BackgroundDark,
@@ -150,13 +195,13 @@ fun TransactionsScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Text(
-                                            tx.date.takeLast(2),
+                                            if (tx.date.length >= 10) tx.date.takeLast(2) else "--",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TextPrimary
                                         )
                                         Text(
-                                            tx.date.substring(5, 7),
+                                            if (tx.date.length >= 7) tx.date.substring(5, 7) else "--",
                                             fontSize = 9.sp,
                                             color = TextMuted
                                         )
@@ -166,7 +211,7 @@ fun TransactionsScreen(
                                 Column {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(
-                                            tx.type,
+                                            if (tx.type == "Adjustment") "Rekonsiliasi" else tx.type,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = when (tx.type) {
@@ -174,6 +219,7 @@ fun TransactionsScreen(
                                                 "Expense" -> RoseExpense
                                                 "Savings" -> BlueSavings
                                                 "Debt Payment" -> AmberWarning
+                                                "Adjustment" -> IndigoAccent
                                                 else -> PurpleInvest
                                             }
                                         )
@@ -181,16 +227,27 @@ fun TransactionsScreen(
                                         Text(tx.category, fontSize = 11.sp, color = TextSecondary)
                                     }
                                     Text(tx.description, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                                    Text("💳 ${tx.accountId} • ${tx.party}", fontSize = 10.sp, color = TextMuted)
+                                    val accountLine = if (tx.type == "Transfer" && tx.transferId.isNotEmpty()) {
+                                        "💳 ${tx.accountId} → ${tx.transferId}" + if (tx.party.isNotBlank()) " • ${tx.party}" else ""
+                                    } else {
+                                        "💳 ${tx.accountId}" + if (tx.party.isNotBlank()) " • ${tx.party}" else ""
+                                    }
+                                    Text(accountLine, fontSize = 10.sp, color = TextMuted)
                                 }
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val (prefix, amountColor) = when (tx.type) {
+                                    "Income" -> "+ " to EmeraldLight
+                                    "Transfer" -> "⇄ " to PurpleInvest
+                                    "Adjustment" -> if (tx.amount >= 0) "+ " to EmeraldLight else "- " to RoseExpense
+                                    else -> "- " to TextPrimary
+                                }
                                 Text(
-                                    (if (tx.type == "Income") "+ " else "- ") + CurrencyFormatter.formatRupiah(tx.amount),
+                                    prefix + CurrencyFormatter.formatRupiah(abs(tx.amount)),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (tx.type == "Income") EmeraldLight else TextPrimary
+                                    color = amountColor
                                 )
                                 IconButton(onClick = { onDeleteTransaction(tx) }) {
                                     Icon(

@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nusapersonal.finance.data.entity.AccountEntity
 import com.nusapersonal.finance.ui.theme.EmeraldPrimary
+import com.nusapersonal.finance.ui.theme.RoseExpense
 import com.nusapersonal.finance.ui.theme.SurfaceDark
 import java.text.SimpleDateFormat
 import java.util.*
@@ -21,7 +23,7 @@ import java.util.*
 fun AddTransactionDialog(
     accounts: List<AccountEntity>,
     onDismiss: () -> Unit,
-    onSave: (type: String, category: String, accountId: String, date: String, amount: Long, desc: String, party: String, notes: String) -> Unit
+    onSave: (type: String, category: String, accountId: String, date: String, amount: Long, desc: String, party: String, notes: String, destAccountId: String) -> Unit
 ) {
     val transactionTypes = listOf("Expense", "Income", "Savings", "Debt Payment", "Investment", "Transfer")
 
@@ -37,6 +39,13 @@ fun AddTransactionDialog(
     var selectedType by remember { mutableStateOf("Expense") }
     var selectedCategory by remember { mutableStateOf("Makanan") }
     var selectedAccountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "ACC-01") }
+    var selectedDestAccountId by remember {
+        mutableStateOf(
+            accounts.firstOrNull { it.id != (accounts.firstOrNull()?.id ?: "ACC-01") }?.id
+                ?: accounts.lastOrNull()?.id
+                ?: ""
+        )
+    }
 
     val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
     var date by remember { mutableStateOf(todayStr) }
@@ -48,6 +57,11 @@ fun AddTransactionDialog(
     var typeExpanded by remember { mutableStateOf(false) }
     var catExpanded by remember { mutableStateOf(false) }
     var accExpanded by remember { mutableStateOf(false) }
+    var destAccExpanded by remember { mutableStateOf(false) }
+
+    val parsedAmount = amountText.toLongOrNull() ?: 0L
+    val isSameTransferAccount = selectedType == "Transfer" && (selectedDestAccountId.isBlank() || selectedDestAccountId == selectedAccountId)
+    val canSave = parsedAmount > 0L && selectedAccountId.isNotBlank() && !isSameTransferAccount
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -74,7 +88,7 @@ fun AddTransactionDialog(
                         label = { Text("Jenis Aktivitas") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeExpanded) },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -87,6 +101,9 @@ fun AddTransactionDialog(
                                 onClick = {
                                     selectedType = type
                                     selectedCategory = categoriesMap[type]?.firstOrNull() ?: "Lainnya"
+                                    if (type == "Transfer" && selectedDestAccountId == selectedAccountId) {
+                                        selectedDestAccountId = accounts.firstOrNull { it.id != selectedAccountId }?.id ?: ""
+                                    }
                                     typeExpanded = false
                                 }
                             )
@@ -107,7 +124,7 @@ fun AddTransactionDialog(
                         label = { Text("Kategori") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catExpanded) },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -136,10 +153,10 @@ fun AddTransactionDialog(
                         value = currentAcc?.let { "${it.name} (${it.type})" } ?: selectedAccountId,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Rekening / Dompet") },
+                        label = { if (selectedType == "Transfer") Text("Rekening Sumber") else Text("Rekening / Dompet") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = accExpanded) },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -151,10 +168,55 @@ fun AddTransactionDialog(
                                 text = { Text("${acc.name} (${acc.type})") },
                                 onClick = {
                                     selectedAccountId = acc.id
+                                    if (selectedType == "Transfer" && selectedDestAccountId == acc.id) {
+                                        selectedDestAccountId = accounts.firstOrNull { it.id != acc.id }?.id ?: ""
+                                    }
                                     accExpanded = false
                                 }
                             )
                         }
+                    }
+                }
+
+                // Destination Account Selector for Transfers
+                if (selectedType == "Transfer") {
+                    ExposedDropdownMenuBox(
+                        expanded = destAccExpanded,
+                        onExpandedChange = { destAccExpanded = it }
+                    ) {
+                        val currentDestAcc = accounts.find { it.id == selectedDestAccountId }
+                        OutlinedTextField(
+                            value = currentDestAcc?.let { "${it.name} (${it.type})" } ?: "Pilih rekening tujuan",
+                            onValueChange = {},
+                            readOnly = true,
+                            isError = isSameTransferAccount,
+                            label = { Text("Rekening Tujuan") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = destAccExpanded) },
+                            modifier = Modifier
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = destAccExpanded,
+                            onDismissRequest = { destAccExpanded = false }
+                        ) {
+                            accounts.filter { it.id != selectedAccountId }.forEach { acc ->
+                                DropdownMenuItem(
+                                    text = { Text("${acc.name} (${acc.type})") },
+                                    onClick = {
+                                        selectedDestAccountId = acc.id
+                                        destAccExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    if (isSameTransferAccount) {
+                        Text(
+                            "Rekening sumber dan rekening tujuan harus berbeda.",
+                            color = RoseExpense,
+                            fontSize = 11.sp
+                        )
                     }
                 }
 
@@ -205,21 +267,22 @@ fun AddTransactionDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val amt = amountText.toLongOrNull() ?: 0L
-                    if (amt > 0) {
+                    if (canSave) {
                         onSave(
                             selectedType,
                             selectedCategory,
                             selectedAccountId,
                             date,
-                            amt,
+                            parsedAmount,
                             description,
                             party,
-                            notes
+                            notes,
+                            if (selectedType == "Transfer") selectedDestAccountId else ""
                         )
                         onDismiss()
                     }
                 },
+                enabled = canSave,
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
             ) {
                 Text("Simpan", fontWeight = FontWeight.Bold)

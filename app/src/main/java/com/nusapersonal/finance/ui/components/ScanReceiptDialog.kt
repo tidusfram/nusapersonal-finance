@@ -27,6 +27,11 @@ import com.nusapersonal.finance.data.entity.AccountEntity
 import com.nusapersonal.finance.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.io.IOException
 
 @Composable
 fun ScanReceiptDialog(
@@ -41,23 +46,103 @@ fun ScanReceiptDialog(
     var merchant by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(todayStr) }
-    var category by remember { mutableStateOf("Makanan") }
+    var category by remember { mutableStateOf("Belanja") }
     var accountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "ACC-01") }
     var desc by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("Dipindai otomatis dari nota") }
+    var notes by remember { mutableStateOf("Dipindai otomatis dari screenshot / nota OCR AI") }
+    
+    val context = LocalContext.current
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let {
-            selectedImageUri = it
+        uri?.let { imageUri ->
+            selectedImageUri = imageUri
             isProcessing = true
-            // Simulate smart OCR parsing heuristic
-            merchant = "Indomaret / Resto"
-            amountText = "75000"
-            category = "Makanan"
-            desc = "Belanja $merchant"
-            isProcessing = false
+            
+            try {
+                val image = InputImage.fromFilePath(context, imageUri)
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                
+                recognizer.process(image)
+                    .addOnSuccessListener { visionText ->
+                        val text = visionText.text
+                        val lines = text.split("\n")
+                        val lowerText = text.lowercase()
+
+                        // Detect merchant & platform automatically
+                        when {
+                            lowerText.contains("shopee") -> {
+                                merchant = "Shopee"
+                                category = "Belanja"
+                            }
+                            lowerText.contains("tokopedia") -> {
+                                merchant = "Tokopedia"
+                                category = "Belanja"
+                            }
+                            lowerText.contains("gofood") || lowerText.contains("gojek") -> {
+                                merchant = "Gojek / GoFood"
+                                category = "Makanan"
+                            }
+                            lowerText.contains("grab") -> {
+                                merchant = "GrabFood / Grab"
+                                category = "Makanan"
+                            }
+                            lowerText.contains("mandiri") || lowerText.contains("livin") -> {
+                                merchant = "Bank Mandiri"
+                                category = "Transfer / Tagihan"
+                            }
+                            lowerText.contains("bca") -> {
+                                merchant = "Bank BCA"
+                                category = "Transfer / Tagihan"
+                            }
+                            else -> {
+                                merchant = lines.firstOrNull { it.isNotBlank() } ?: "Toko / Merchant"
+                            }
+                        }
+
+                        // Intelligent amount extraction (prioritizing 'Total', 'Bayar', 'Rp')
+                        var maxAmount = 0L
+                        for (line in lines) {
+                            val cleanLine = line.lowercase()
+                            if (cleanLine.contains("total") || cleanLine.contains("bayar") || cleanLine.contains("rp") || cleanLine.contains("nominal")) {
+                                val amountMatches = Regex("[0-9.,]+").findAll(line)
+                                for (m in amountMatches) {
+                                    val numStr = m.value.replace(Regex("[^0-9]"), "")
+                                    val num = numStr.toLongOrNull() ?: 0L
+                                    if (num > maxAmount && num < 1_000_000_000L) {
+                                        maxAmount = num
+                                    }
+                                }
+                            }
+                        }
+
+                        // Fallback if no specific keyword matched
+                        if (maxAmount == 0L) {
+                            for (line in lines) {
+                                val amountMatches = Regex("[0-9.,]+").findAll(line)
+                                for (m in amountMatches) {
+                                    val numStr = m.value.replace(Regex("[^0-9]"), "")
+                                    val num = numStr.toLongOrNull() ?: 0L
+                                    if (num > maxAmount && num < 1_000_000_000L && num >= 1000L) {
+                                        maxAmount = num
+                                    }
+                                }
+                            }
+                        }
+
+                        amountText = if (maxAmount > 0) maxAmount.toString() else ""
+                        desc = "Belanja $merchant"
+                        isProcessing = false
+                    }
+                    .addOnFailureListener {
+                        merchant = "Gagal membaca nota"
+                        isProcessing = false
+                    }
+            } catch (e: IOException) {
+                e.printStackTrace()
+                isProcessing = false
+            }
         }
     }
 
@@ -66,7 +151,7 @@ fun ScanReceiptDialog(
         containerColor = SurfaceDark,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📷 Scan Nota Otomatis", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("📷 OCR AI: Scan Screenshot / Nota", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         text = {
@@ -95,19 +180,19 @@ fun ScanReceiptDialog(
                                 imageVector = Icons.Default.CameraAlt,
                                 contentDescription = "Pilih Foto",
                                 tint = EmeraldPrimary,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(32.dp)
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "Ketuk untuk Memilih Foto Nota",
+                                "Pilih Screenshot Shopee / Bukti Transfer / Nota",
                                 color = TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
+                                fontSize = 12.sp
                             )
                             Text(
-                                "Mendukung kamera atau galeri",
+                                "Mendukung Shopee, GoPay, Livin Mandiri, BCA, Struk Kasir",
                                 color = TextSecondary,
-                                fontSize = 11.sp
+                                fontSize = 10.sp
                             )
                         }
                     } else {
@@ -120,13 +205,13 @@ fun ScanReceiptDialog(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "✓ Foto Nota Berhasil Dimuat",
+                                "✓ Gambar Berhasil Dipindai OCR AI",
                                 color = EmeraldLight,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
                             Text(
-                                "Ketuk untuk ganti foto",
+                                "Ketuk untuk mengganti gambar",
                                 color = TextSecondary,
                                 fontSize = 10.sp
                             )
@@ -145,7 +230,7 @@ fun ScanReceiptDialog(
                 OutlinedTextField(
                     value = merchant,
                     onValueChange = { merchant = it },
-                    label = { Text("Toko / Merchant") },
+                    label = { Text("Toko / Platform / Bank") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -160,7 +245,7 @@ fun ScanReceiptDialog(
                 OutlinedTextField(
                     value = date,
                     onValueChange = { date = it },
-                    label = { Text("Tanggal") },
+                    label = { Text("Tanggal (YYYY-MM-DD)") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -199,7 +284,7 @@ fun ScanReceiptDialog(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
             ) {
-                Text("⚡ Simpan ke Catatan", fontWeight = FontWeight.Bold)
+                Text("⚡ Simpan ke Catatan Keuangan", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

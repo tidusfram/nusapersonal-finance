@@ -14,5 +14,13 @@
 .cxx
 local.properties
 app/build/
+build-output/
 *.apk
 *.aab
+node_modules/
+
+# Release signing credentials & keystores (NEVER commit to version control)
+keystore.properties
+*.jks
+*.keystore
+*.p12

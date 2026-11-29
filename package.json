@@ -1,7 +1,7 @@
 {
-  "name": "nusapersonal-finance-android",
+  "name": "nusawe-solution",
   "version": "1.0.0",
-  "description": "Aplikasi Manajemen Keuangan Pribadi Android (NusaPersonal Finance)",
+  "description": "NusaweSolution Finance App",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -16,6 +16,9 @@
     "budget",
     "cashflow"
   ],
-  "author": "NusaPersonal",
-  "license": "MIT"
+  "author": "NusaweSolution",
+  "license": "MIT",
+  "devDependencies": {
+    "sharp": "^0.35.5"
+  }
 }

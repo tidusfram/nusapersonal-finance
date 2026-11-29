@@ -1,10 +1,10 @@
 // Data Awal NusaPersonal Finance sesuai workbook Excel
 const INITIAL_DATA = {
   accounts: [
-    { id: 'ACC-01', name: 'Tunai', type: 'Cash', initialBalance: 1500000, active: true },
-    { id: 'ACC-02', name: 'Rekening Bank Utama', type: 'Bank', initialBalance: 12000000, active: true },
-    { id: 'ACC-03', name: 'E-Wallet', type: 'E-Wallet', initialBalance: 500000, active: true },
-    { id: 'ACC-04', name: 'Tabungan', type: 'Savings', initialBalance: 5000000, active: true }
+    { id: 'ACC-01', name: 'Tunai', type: 'Cash', initialBalance: 0, active: true },
+    { id: 'ACC-02', name: 'Rekening Bank Utama', type: 'Bank', initialBalance: 0, active: true },
+    { id: 'ACC-03', name: 'E-Wallet', type: 'E-Wallet', initialBalance: 0, active: true },
+    { id: 'ACC-04', name: 'Tabungan', type: 'Savings', initialBalance: 0, active: true }
   ],
 
   categories: [
@@ -46,203 +46,17 @@ const INITIAL_DATA = {
     { type: 'Transfer', name: 'Dompet Digital', active: true }
   ],
 
-  transactions: [
-    {
-      id: 'TX-0001',
-      date: '2026-11-01',
-      type: 'Income',
-      desc: 'Contoh gaji bulanan',
-      category: 'Gaji',
-      accountId: 'ACC-02',
-      amount: 8000000,
-      party: 'Pemberi kerja',
-      transferId: '',
-      status: 'Posted',
-      notes: 'Gaji pokok bulanan masuk'
-    },
-    {
-      id: 'TX-0002',
-      date: '2026-11-02',
-      type: 'Expense',
-      desc: 'Contoh belanja bulanan',
-      category: 'Rumah Tangga',
-      accountId: 'ACC-02',
-      amount: 1200000,
-      party: 'Supermarket',
-      transferId: '',
-      status: 'Posted',
-      notes: 'Kebutuhan pokok dapur'
-    },
-    {
-      id: 'TX-0003',
-      date: '2026-11-03',
-      type: 'Expense',
-      desc: 'Contoh kebutuhan makan',
-      category: 'Makanan',
-      accountId: 'ACC-01',
-      amount: 750000,
-      party: 'Warung & Resto',
-      transferId: '',
-      status: 'Posted',
-      notes: 'Makan harian minggu pertama'
-    },
-    {
-      id: 'TX-0004',
-      date: '2026-11-05',
-      type: 'Savings',
-      desc: 'Contoh setoran tabungan',
-      category: 'Dana Darurat',
-      accountId: 'ACC-04',
-      amount: 1000000,
-      party: 'Diri sendiri',
-      transferId: '',
-      status: 'Posted',
-      notes: 'Bukan Expense melainkan alokasi tabungan'
-    },
-    {
-      id: 'TX-0005',
-      date: '2026-11-06',
-      type: 'Debt Payment',
-      desc: 'Contoh cicilan KPR',
-      category: 'KPR',
-      accountId: 'ACC-02',
-      amount: 1500000,
-      party: 'Bank KPR',
-      transferId: '',
-      status: 'Posted',
-      notes: 'Cicilan rutin bulanan rumah'
-    }
-  ],
+  transactions: [],
 
-  budgets: [
-    { category: 'Makanan', amount: 1500000, period: '2026-11' },
-    { category: 'Transportasi', amount: 700000, period: '2026-11' },
-    { category: 'Rumah Tangga', amount: 1500000, period: '2026-11' },
-    { category: 'Tagihan', amount: 800000, period: '2026-11' },
-    { category: 'Kesehatan', amount: 300000, period: '2026-11' },
-    { category: 'Pendidikan', amount: 300000, period: '2026-11' },
-    { category: 'Hiburan', amount: 300000, period: '2026-11' },
-    { category: 'Belanja', amount: 500000, period: '2026-11' },
-    { category: 'Lainnya', amount: 300000, period: '2026-11' }
-  ],
+  budgets: [],
 
-  goals: [
-    {
-      id: 'GOAL-01',
-      name: 'Dana darurat 6 bulan',
-      targetAmount: 30000000,
-      currentAmount: 6000000,
-      dueDate: '2027-12-31',
-      priority: 'Tinggi',
-      notes: 'Target keamanan finansial utama'
-    },
-    {
-      id: 'GOAL-02',
-      name: 'Dana pendidikan anak',
-      targetAmount: 10000000,
-      currentAmount: 1500000,
-      dueDate: '2027-06-30',
-      priority: 'Sedang',
-      notes: 'Persiapan tahun ajaran baru'
-    },
-    {
-      id: 'GOAL-03',
-      name: 'Liburan akhir tahun',
-      targetAmount: 5000000,
-      currentAmount: 500000,
-      dueDate: '2027-12-01',
-      priority: 'Rendah',
-      notes: 'Rencana liburan keluarga'
-    }
-  ],
+  goals: [],
 
-  debts: [
-    {
-      id: 'DEBT-01',
-      type: 'KPR',
-      lender: 'Bank BTN / Mandiri',
-      startDate: '2024-01-01',
-      dueDate: '2039-01-01',
-      monthlyInstallment: 2500000,
-      initialAmount: 250000000,
-      remainingAmount: 245000000,
-      notes: 'Bunga floating 7.5%, tenor 15 tahun'
-    },
-    {
-      id: 'DEBT-02',
-      type: 'Kartu Kredit',
-      lender: 'Bank BCA',
-      startDate: '2026-10-01',
-      dueDate: '2026-11-25',
-      monthlyInstallment: 500000,
-      initialAmount: 5000000,
-      remainingAmount: 3500000,
-      notes: 'Cicilan 0% 12 bulan'
-    }
-  ],
+  debts: [],
 
-  assets: [
-    {
-      id: 'AST-01',
-      name: 'Laptop Kerja High-End',
-      category: 'Elektronik',
-      purchaseDate: '2025-01-01',
-      purchasePrice: 12000000,
-      currentValue: 9000000,
-      notes: 'Pemakaian produktif sehari-hari'
-    },
-    {
-      id: 'AST-02',
-      name: 'Sepeda Motor Matik',
-      category: 'Kendaraan',
-      purchaseDate: '2023-06-01',
-      purchasePrice: 22000000,
-      currentValue: 17000000,
-      notes: 'Kondisi terawat, surat lengkap'
-    },
-    {
-      id: 'AST-03',
-      name: 'Perabot & Elektronik Rumah',
-      category: 'Rumah Tangga',
-      purchaseDate: '2024-03-01',
-      purchasePrice: 8000000,
-      currentValue: 6000000,
-      notes: 'Kulkas, mesin cuci, kasur'
-    }
-  ],
+  assets: [],
 
-  investments: [
-    {
-      id: 'INV-01',
-      instrument: 'Reksa Dana',
-      code: 'Sucorinvest Sharia Money Market',
-      purchaseDate: '2025-02-01',
-      units: 100,
-      purchasePricePerUnit: 10000,
-      currentValue: 1100000,
-      riskNote: 'Rendah - Pasar Uang'
-    },
-    {
-      id: 'INV-02',
-      instrument: 'Emas',
-      code: 'Emas Logam Mulia Antam',
-      purchaseDate: '2025-05-01',
-      units: 2,
-      purchasePricePerUnit: 1200000,
-      currentValue: 2600000,
-      riskNote: 'Rendah/Menengah - Lindung Nilai'
-    },
-    {
-      id: 'INV-03',
-      instrument: 'Saham',
-      code: 'BBCA / BBRI',
-      purchaseDate: '2025-08-01',
-      units: 10,
-      purchasePricePerUnit: 50000,
-      currentValue: 560000,
-      riskNote: 'Tinggi - Bluechip Fundamental'
-    }
-  ],
+  investments: [],
 
   workflows: [
     {

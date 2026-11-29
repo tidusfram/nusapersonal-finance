@@ -1,8 +1,8 @@
 {
   "id": "https://tidusfram.github.io/nusapersonal-finance/",
-  "name": "NusaPersonal Finance",
-  "short_name": "NusaFinance",
-  "description": "Aplikasi Manajemen Keuangan Pribadi, Net Worth, Anggaran Bulanan, Portofolio Investasi, dan Scan Nota Otomatis.",
+  "name": "NusaweSolution",
+  "short_name": "NusaweSolution",
+  "description": "NusaweSolution Finance App",
   "start_url": "https://tidusfram.github.io/nusapersonal-finance/",
   "scope": "https://tidusfram.github.io/nusapersonal-finance/",
   "display": "standalone",

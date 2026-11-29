@@ -5,11 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nusapersonal.finance.ui.components.CurrencyFormatter
+import com.nusapersonal.finance.ui.components.FinancialAnalysisCard
 import com.nusapersonal.finance.ui.theme.*
 import com.nusapersonal.finance.viewmodel.FinanceUiState
 
@@ -28,6 +30,10 @@ import com.nusapersonal.finance.viewmodel.FinanceUiState
 fun DashboardScreen(
     state: FinanceUiState,
     onOpenScan: () -> Unit,
+    onOpenReconcile: () -> Unit,
+    onOpenRecurring: () -> Unit,
+    onOpenPaymentApps: () -> Unit,
+    onShiftPeriod: (Int) -> Unit,
     onNavigateTransactions: () -> Unit
 ) {
     LazyColumn(
@@ -37,72 +43,145 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 16.dp, bottom = 90.dp)
     ) {
-        // 1. Scan Nota Quick Action Banner
+        
+        // 0. Shift Period Navigation Bar
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFF059669), Color(0xFF0D9488), Color(0xFF10B981))
-                        )
-                    )
-                    .clickable { onOpenScan() }
-                    .padding(16.dp)
+            Surface(
+                color = SurfaceDark,
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { onShiftPeriod(-1) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.ChevronLeft, contentDescription = "Sebelumnya", tint = EmeraldLight)
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("PERIODE AKTIF", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                        Text(state.activePeriodLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
+
+                    IconButton(onClick = { onShiftPeriod(1) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.ChevronRight, contentDescription = "Selanjutnya", tint = EmeraldLight)
+                    }
+                }
+            }
+        }
+
+        // 1. Action Banners Row: Scan Nota & Rekonsiliasi / Rutin
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Scan Nota Quick Action Banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF059669), Color(0xFF0D9488), Color(0xFF10B981))
+                            )
+                        )
+                        .clickable { onOpenScan() }
+                        .padding(14.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.CameraAlt,
-                                contentDescription = "Scan Nota",
-                                tint = Color.White
-                            )
-                        }
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "Scan Nota Otomatis",
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 14.sp,
-                                    color = Color.White
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CameraAlt,
+                                    contentDescription = "Scan Nota",
+                                    tint = Color.White
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    color = Color.White.copy(alpha = 0.25f),
-                                    shape = CircleShape
-                                ) {
+                            }
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        "OCR AI",
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        "Scan Struk / Nota Otomatis",
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 13.sp,
                                         color = Color.White
                                     )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.25f),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(
+                                            "OCR AI",
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
+                                Text(
+                                    "Foto struk belanja, nominal langsung tercatat",
+                                    fontSize = 11.sp,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
                             }
-                            Text(
-                                "Foto struk, nominal & toko langsung tercatat",
-                                fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.85f)
-                            )
+                        }
+                        Text("➔", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // Three quick actions: Reconciliation, Recurring, Payment Apps
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onOpenReconcile,
+                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("⚖️ Rekonsiliasi Saldo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldLight)
+                        }
+
+                        Button(
+                            onClick = onOpenRecurring,
+                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("🔁 Transaksi Berulang", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EmeraldLight)
                         }
                     }
-                    Text("➔", color = Color.White, fontWeight = FontWeight.Bold)
+
+                    Button(
+                        onClick = onOpenPaymentApps,
+                        colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("📲 Integrasi App Bank & E-Wallet (Livin, GoPay, Shopee, DANA, BCA)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    }
                 }
             }
         }
@@ -162,7 +241,7 @@ fun DashboardScreen(
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Divider(color = BorderDark)
+                    HorizontalDivider(color = BorderDark)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
@@ -206,7 +285,12 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Arus Kas Card
+        // 3. Automated Financial Health Analysis Card
+        item {
+            FinancialAnalysisCard(analysis = state.financialAnalysis)
+        }
+
+        // 4. Arus Kas Card
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -306,7 +390,7 @@ fun DashboardScreen(
             }
         }
 
-        // 4. Accounts List
+        // 5. Master Accounts List
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -380,7 +464,7 @@ fun DashboardScreen(
             }
         }
 
-        // 5. Recent Transactions Preview
+        // 6. Recent Transactions Preview
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(

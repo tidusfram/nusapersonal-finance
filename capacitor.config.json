@@ -1,6 +1,6 @@
 {
-  "appId": "com.nusapersonal.finance",
-  "appName": "NusaFinance",
+  "appId": "com.nusawesolution.app",
+  "appName": "NusaweSolution",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
